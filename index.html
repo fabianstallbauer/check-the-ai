@@ -28,29 +28,55 @@ li a{display:flex;justify-content:space-between;gap:12px;padding:13px 2px;border
 li a:hover b{text-decoration:underline;text-underline-offset:3px}
 li b{font-weight:600}
 li span{color:var(--faint);font-size:.88rem;white-space:nowrap}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.lang{font:600 .8rem/1 var(--sans);color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;margin-top:4px}
+.lang:hover{color:var(--ink);border-color:var(--ink)}
 footer{margin-top:40px;color:var(--faint);font-size:.82rem}
 :focus-visible{outline:2px solid var(--pen);outline-offset:3px}
 </style>
 </head>
 <body>
 <main>
-  <h1>Check the <i>AI</i></h1>
-  <p class="lede">Eine KI hat Fragen beantwortet, nicht alle richtig. Finde die Fehler.</p>
+  <div class="top"><h1>Check the <i>AI</i></h1><button type="button" class="lang" id="lang"></button></div>
+  <p class="lede" id="lede"></p>
   <div id="now"></div>
   <div id="older"></div>
-  <footer>Läuft im Browser, ohne Anmeldung. Abgegeben wird nur dein Kürzel mit deinen Antworten, an deine Lehrperson.</footer>
+  <footer id="foot"></footer>
 </main>
 <script>
-/* Neues Blatt: Datei blatt-NN.html daneben hochladen und hier oben eintragen. Das erste ist das aktuelle. */
+/* Neues Blatt: Datei blatt-NN.html daneben hochladen und hier oben eintragen. Das erste ist das aktuelle.
+   titel_en / thema_en sind die englischen Texte; die Sprache gilt auch im Quiz selbst. */
 var BLAETTER = [
-  { pfad: 'demo-numerik.html', titel: 'Numerik-Demo', thema: 'Gauß-Elimination, Kondition, Newton, Interpolation', datum: 'Demo' }
+  { pfad: 'demo-code.html', titel: 'Numerik mit Code', thema: 'Varianz, Softmax, Gradient-Check, log1p in Python', datum: 'Demo',
+    titel_en: 'Numerical analysis with code', thema_en: 'Variance, softmax, gradient check, log1p in Python' },
+  { pfad: 'demo-numerik.html', titel: 'Numerik-Demo', thema: 'Gauß-Elimination, Kondition, Newton, Interpolation', datum: 'Demo',
+    titel_en: 'Numerical analysis demo', thema_en: 'Gaussian elimination, condition, Newton, interpolation' }
 ];
+var T = {
+  de: { lede: 'Eine KI hat Fragen beantwortet, nicht alle richtig. Finde die Fehler.', now: 'Aktuell', go: 'Starten', more: 'Weitere Quizze', btn: 'EN', btnLabel: 'Switch to English',
+        foot: 'Läuft im Browser, ohne Anmeldung. Abgegeben wird nur dein Kürzel mit deinen Antworten, an deine Lehrperson.' },
+  en: { lede: 'An AI answered questions, not all of them correctly. Find the errors.', now: 'Current', go: 'Start', more: 'More quizzes', btn: 'DE', btnLabel: 'Auf Deutsch umschalten',
+        foot: 'Runs in the browser, no sign-in. Only your code name and your answers are handed in, to your teacher.' }
+};
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-var b = BLAETTER[0];
-document.getElementById('now').innerHTML = '<a class="now" href="' + esc(b.pfad) + '"><small>Aktuell</small><b>' + esc(b.titel) + '</b><span>' + esc(b.thema) + '</span><em>Starten</em></a>';
-if (BLAETTER.length > 1) document.getElementById('older').innerHTML = '<h2>Frühere Blätter</h2><ul>' + BLAETTER.slice(1).map(function (x) {
-  return '<li><a href="' + esc(x.pfad) + '"><b>' + esc(x.titel) + '</b><span>' + esc(x.datum || '') + '</span></a></li>';
-}).join('') + '</ul>';
+function pick() {
+  try { var s = localStorage.getItem('cta-lang'); if (s === 'de' || s === 'en') return s; } catch (e) { /* storage unavailable */ }
+  return (navigator.languages || [navigator.language || 'de']).some(function (x) { return String(x).toLowerCase().indexOf('de') === 0; }) ? 'de' : 'en';
+}
+var L = pick();
+function draw() {
+  var t = T[L], en = L === 'en', tt = function (x) { return en && x.titel_en ? x.titel_en : x.titel; }, th = function (x) { return en && x.thema_en ? x.thema_en : x.thema; };
+  document.documentElement.lang = L;
+  var btn = document.getElementById('lang'); btn.textContent = t.btn; btn.setAttribute('aria-label', t.btnLabel); btn.title = t.btnLabel;
+  document.getElementById('lede').textContent = t.lede; document.getElementById('foot').textContent = t.foot;
+  var b = BLAETTER[0];
+  document.getElementById('now').innerHTML = '<a class="now" href="' + esc(b.pfad) + '"><small>' + t.now + '</small><b>' + esc(tt(b)) + '</b><span>' + esc(th(b)) + '</span><em>' + t.go + '</em></a>';
+  document.getElementById('older').innerHTML = BLAETTER.length > 1 ? '<h2>' + t.more + '</h2><ul>' + BLAETTER.slice(1).map(function (x) {
+    return '<li><a href="' + esc(x.pfad) + '"><b>' + esc(tt(x)) + '</b><span>' + esc(x.datum || '') + '</span></a></li>';
+  }).join('') + '</ul>' : '';
+}
+document.getElementById('lang').addEventListener('click', function () { L = L === 'en' ? 'de' : 'en'; try { localStorage.setItem('cta-lang', L); } catch (e) { /* storage unavailable */ } draw(); });
+draw();
 </script>
 </body>
 </html>
